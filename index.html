@@ -78,7 +78,7 @@
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <!-- Card 1: Citas agendadas -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-rose-100 shadow-sm flex items-center justify-between">
+        <button id="cardTotalCitas" type="button" class="w-full text-left bg-white rounded-2xl p-4 sm:p-5 border border-rose-100 hover:border-rose-300 shadow-sm hover:shadow-md active:scale-[0.99] transition-all flex items-center justify-between cursor-pointer">
           <div>
             <p class="text-xs sm:text-sm font-medium text-gray-500">Citas agendadas</p>
             <p id="statTotalCitas" class="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">0</p>
@@ -89,10 +89,10 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-        </div>
+        </button>
 
         <!-- Card 2: Ingresos cobrados -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-100 shadow-sm flex items-center justify-between">
+        <button id="cardCobrado" type="button" class="w-full text-left bg-white rounded-2xl p-4 sm:p-5 border border-emerald-100 hover:border-emerald-300 shadow-sm hover:shadow-md active:scale-[0.99] transition-all flex items-center justify-between cursor-pointer">
           <div>
             <p class="text-xs sm:text-sm font-medium text-gray-500">Ingresos cobrados</p>
             <p id="statCobrado" class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1">$0.00</p>
@@ -103,10 +103,10 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-        </div>
+        </button>
 
         <!-- Card 3: Saldo pendiente -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-100 shadow-sm flex items-center justify-between">
+        <button id="cardPendiente" type="button" class="w-full text-left bg-white rounded-2xl p-4 sm:p-5 border border-amber-100 hover:border-amber-300 shadow-sm hover:shadow-md active:scale-[0.99] transition-all flex items-center justify-between cursor-pointer">
           <div>
             <p class="text-xs sm:text-sm font-medium text-gray-500">Saldo pendiente por cobrar</p>
             <p id="statPendiente" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">$0.00</p>
@@ -117,6 +117,23 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
           </div>
+        </button>
+      </div>
+
+      <!-- Collapsible Pending Appointments Dropdown -->
+      <div class="mt-3 bg-white/90 rounded-2xl border border-rose-100 shadow-sm overflow-hidden">
+        <button id="pendingDropdownBtn" type="button" aria-expanded="false" class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-rose-50/60 transition-colors">
+          <span class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span>Citas pendientes</span>
+            <span id="pendingBadgeCount" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">0</span>
+          </span>
+          <svg id="pendingChevron" class="w-4 h-4 text-gray-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+        <div id="pendingDropdownPanel" class="hidden border-t border-rose-100 max-h-60 overflow-y-auto divide-y divide-rose-50">
+          <!-- Rendered dynamically -->
         </div>
       </div>
     </section>
@@ -456,10 +473,17 @@
       const viewServices = document.getElementById('viewServices');
 
       const summaryDateLabel = document.getElementById('summaryDateLabel');
+      const cardTotalCitas = document.getElementById('cardTotalCitas');
+      const cardCobrado = document.getElementById('cardCobrado');
+      const cardPendiente = document.getElementById('cardPendiente');
       const statTotalCitas = document.getElementById('statTotalCitas');
       const statCitasSub = document.getElementById('statCitasSub');
       const statCobrado = document.getElementById('statCobrado');
       const statPendiente = document.getElementById('statPendiente');
+      const pendingDropdownBtn = document.getElementById('pendingDropdownBtn');
+      const pendingBadgeCount = document.getElementById('pendingBadgeCount');
+      const pendingChevron = document.getElementById('pendingChevron');
+      const pendingDropdownPanel = document.getElementById('pendingDropdownPanel');
 
       const appointmentForm = document.getElementById('appointmentForm');
       const formTitle = document.getElementById('formTitle');
@@ -770,7 +794,7 @@
           }).join('');
 
           return `
-            <article class="bg-white rounded-2xl border ${isCanceled ? 'border-gray-200 opacity-75' : 'border-rose-100'} shadow-sm p-4 sm:p-5 fade-in">
+            <article id="appt-card-${escapeHtml(appt.id)}" class="bg-white rounded-2xl border ${isCanceled ? 'border-gray-200 opacity-75' : 'border-rose-100'} shadow-sm p-4 sm:p-5 fade-in transition-all duration-300">
               <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div class="flex items-start gap-3 min-w-0">
                   <div class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 font-bold text-xs sm:text-sm shrink-0 text-center min-w-[78px]">
@@ -878,12 +902,58 @@
         }
       }
 
+      function renderPendingDropdown() {
+        const pending = state.appointments
+          .filter(a => a.status === 'Pendiente')
+          .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.time || '').localeCompare(b.time || ''));
+
+        pendingBadgeCount.textContent = pending.length;
+
+        if (pending.length === 0) {
+          pendingDropdownPanel.innerHTML = `
+            <p class="px-4 py-3 text-xs text-gray-500 text-center">No tienes citas pendientes por atender.</p>
+          `;
+          return;
+        }
+
+        pendingDropdownPanel.innerHTML = pending.map(appt => `
+          <button type="button" data-jump-id="${escapeHtml(appt.id)}" class="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-rose-50/70 transition-colors">
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-semibold text-gray-900 truncate">${escapeHtml(appt.clientName)} · <span class="text-rose-700 font-medium">${escapeHtml(appt.serviceName)}</span></p>
+              <p class="text-[11px] text-gray-500">${escapeHtml(formatDateHuman(appt.date))} · ${escapeHtml(formatTime12h(appt.time))}</p>
+            </div>
+            <span class="text-xs font-semibold text-rose-600 shrink-0">Ver →</span>
+          </button>
+        `).join('');
+      }
+
+      function focusAppointment(apptId, targetDate) {
+        if (targetDate && selectedDate !== targetDate) {
+          selectedDate = targetDate;
+        }
+        if (activeTab !== 'agenda') {
+          switchTab('agenda');
+        }
+        renderAll();
+        requestAnimationFrame(() => {
+          const card = document.getElementById('appt-card-' + apptId);
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.add('ring-2', 'ring-rose-500', 'ring-offset-2');
+            setTimeout(() => {
+              card.classList.remove('ring-2', 'ring-rose-500', 'ring-offset-2');
+            }, 2200);
+          }
+        });
+      }
+
       // Master Render
       function renderAll() {
         salonNameDisplay.textContent = state.salonName;
         programmerCreditDisplay.textContent = state.programmerCredit || 'Desarrollado por Tu Nombre';
         renderBrandImages();
         renderSummary();
+        renderPendingDropdown();
         renderServiceDropdown();
         renderAppointments();
         renderServicesCatalog();
@@ -932,6 +1002,67 @@
 
       tabAgendaBtn.addEventListener('click', () => switchTab('agenda'));
       tabServicesBtn.addEventListener('click', () => switchTab('services'));
+
+      pendingDropdownBtn.addEventListener('click', () => {
+        const isHidden = pendingDropdownPanel.classList.toggle('hidden');
+        pendingDropdownBtn.setAttribute('aria-expanded', String(!isHidden));
+        pendingChevron.classList.toggle('rotate-180', !isHidden);
+      });
+
+      pendingDropdownPanel.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-jump-id]');
+        if (!btn) return;
+        const appt = state.appointments.find(a => a.id === btn.dataset.jumpId);
+        if (!appt) return;
+        pendingDropdownPanel.classList.add('hidden');
+        pendingDropdownBtn.setAttribute('aria-expanded', 'false');
+        pendingChevron.classList.remove('rotate-180');
+        focusAppointment(appt.id, appt.date);
+      });
+
+      cardTotalCitas.addEventListener('click', () => {
+        const dayActive = state.appointments
+          .filter(a => a.date === selectedDate && a.status !== 'Cancelada')
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+        if (dayActive.length > 0) {
+          focusAppointment(dayActive[0].id, selectedDate);
+        } else {
+          if (activeTab !== 'agenda') switchTab('agenda');
+          appointmentsList.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast('No hay citas agendadas para esta fecha');
+        }
+      });
+
+      cardCobrado.addEventListener('click', () => {
+        const paidAppt = state.appointments
+          .filter(a => a.date === selectedDate && a.status !== 'Cancelada' && (a.status === 'Atendida' || (Number(a.deposit) || 0) > 0))
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''))[0];
+        if (paidAppt) {
+          focusAppointment(paidAppt.id, selectedDate);
+        } else {
+          if (activeTab !== 'agenda') switchTab('agenda');
+          appointmentsList.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast('No hay ingresos cobrados en esta fecha');
+        }
+      });
+
+      cardPendiente.addEventListener('click', () => {
+        const pendingPayAppt = state.appointments
+          .filter(a => {
+            if (a.date !== selectedDate || a.status === 'Cancelada' || a.status === 'Atendida') return false;
+            const total = Math.max(0, Number(a.price) || 0);
+            const abono = Math.max(0, Number(a.deposit) || 0);
+            return total - abono > 0;
+          })
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''))[0];
+        if (pendingPayAppt) {
+          focusAppointment(pendingPayAppt.id, selectedDate);
+        } else {
+          if (activeTab !== 'agenda') switchTab('agenda');
+          appointmentsList.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast('No hay saldos pendientes por cobrar en esta fecha');
+        }
+      });
 
       // Date Navigation Events
       quickTodayBtn.addEventListener('click', () => {
