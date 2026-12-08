@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda & Control de Citas — Estudio de Belleza</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #fff0f5;
+      background-image: linear-gradient(180deg, #fff2f7 0%, #ffe6ef 100%);
+      color: #1f2937;
+    }
+    /* Smooth transitions & tap highlight removal for mobile */
+    button, a, input, select, textarea {
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-rose-200 selection:text-rose-900">
+
+  <!-- Top Navigation & Backup Bar -->
+  <header class="bg-white border-b border-rose-100 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Brand / Salon Name -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="headerLogoBox" class="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shrink-0 shadow-sm overflow-hidden border border-rose-200">
+              <img id="salonLogoImg" src="" alt="Logo del negocio" class="hidden w-full h-full object-cover" />
+              <svg id="salonLogoFallback" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h1 id="salonNameDisplay" class="text-lg sm:text-xl font-bold text-gray-900 truncate select-none">Estudio Bella Vida</h1>
+            </div>
+          </div>
+          <div id="headerOwnerBox" class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 overflow-hidden border-2 border-rose-200 ml-1">
+            <img id="ownerPhotoImg" src="" alt="Foto del dueño" class="hidden w-full h-full object-cover" />
+            <svg id="ownerPhotoFallback" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center gap-2" aria-label="Secciones principales">
+          <button id="tabAgendaBtn" type="button" class="flex-1 sm:flex-none px-4 py-2 text-sm font-semibold rounded-xl transition-all bg-rose-600 text-white shadow-sm">
+            Agenda y Citas
+          </button>
+          <button id="tabServicesBtn" type="button" class="flex-1 sm:flex-none px-4 py-2 text-sm font-semibold rounded-xl transition-all text-gray-600 hover:bg-gray-100">
+            Servicios y Precios
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- PANEL SUPERIOR (RESUMEN DEL DÍA) -->
+    <section aria-label="Resumen del día">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-500">
+          Resumen del día · <span id="summaryDateLabel" class="text-gray-800">Hoy</span>
+        </h2>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- Card 1: Citas agendadas -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-rose-100 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs sm:text-sm font-medium text-gray-500">Citas agendadas</p>
+            <p id="statTotalCitas" class="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">0</p>
+            <p id="statCitasSub" class="text-xs text-gray-400 mt-1">0 activas</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Card 2: Ingresos cobrados -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-100 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs sm:text-sm font-medium text-gray-500">Ingresos cobrados</p>
+            <p id="statCobrado" class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1">$0.00</p>
+            <p class="text-xs text-gray-400 mt-1">Atendidas + abonos</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Card 3: Saldo pendiente -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-100 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs sm:text-sm font-medium text-gray-500">Saldo pendiente por cobrar</p>
+            <p id="statPendiente" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">$0.00</p>
+            <p class="text-xs text-gray-400 mt-1">Por completar en citas</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: AGENDA Y CITAS -->
+    <div id="viewAgenda" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Agendar Nueva Cita -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-rose-100 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="formTitle" class="text-lg font-bold text-gray-900">Agendar Nueva Cita</h2>
+          <button id="cancelEditBtn" type="button" class="hidden text-xs font-medium text-gray-500 hover:text-gray-800 px-2.5 py-1 rounded-lg bg-gray-100">
+            Cancelar edición
+          </button>
+        </div>
+
+        <!-- Schedule Conflict Alert -->
+        <div id="conflictAlert" class="hidden mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm fade-in">
+          <div class="flex items-start gap-2.5">
+            <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div class="flex-1">
+              <p class="font-semibold">Choque de horario detectado</p>
+              <p id="conflictMessage" class="text-xs text-amber-800 mt-0.5"></p>
+              <label class="inline-flex items-center gap-2 mt-2 text-xs font-medium text-amber-900 cursor-pointer">
+                <input id="allowOverlapCheck" type="checkbox" class="rounded border-amber-400 text-rose-600 focus:ring-rose-500" />
+                <span>Permitir agendar en este mismo horario</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <form id="appointmentForm" class="space-y-4">
+          <input type="hidden" id="editingId" value="" />
+
+          <div>
+            <label for="clientName" class="block text-xs font-semibold text-gray-700 mb-1">Nombre de clienta / cliente *</label>
+            <input id="clientName" type="text" required placeholder="Ej. María González" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition" />
+          </div>
+
+          <div>
+            <label for="clientPhone" class="block text-xs font-semibold text-gray-700 mb-1">Teléfono WhatsApp *</label>
+            <input id="clientPhone" type="tel" required placeholder="Ej. 584120000000" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition" />
+            <p class="text-[11px] text-gray-400 mt-1">Incluye código de país sin signos (ej. 584121234567)</p>
+          </div>
+
+          <div>
+            <label for="serviceSelect" class="block text-xs font-semibold text-gray-700 mb-1">Servicio a realizar *</label>
+            <select id="serviceSelect" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition">
+              <!-- Populated dynamically -->
+            </select>
+            <input id="customServiceInput" type="text" placeholder="Escribe el nombre del servicio..." class="hidden mt-2 w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="apptDate" class="block text-xs font-semibold text-gray-700 mb-1">Fecha *</label>
+              <input id="apptDate" type="date" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition" />
+            </div>
+            <div>
+              <label for="apptTime" class="block text-xs font-semibold text-gray-700 mb-1">Hora *</label>
+              <input id="apptTime" type="time" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="apptPrice" class="block text-xs font-semibold text-gray-700 mb-1">Precio total (USD) *</label>
+              <input id="apptPrice" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition" />
+            </div>
+            <div>
+              <label for="apptDeposit" class="block text-xs font-semibold text-gray-700 mb-1">Abono / Reserva (USD)</label>
+              <input id="apptDeposit" type="number" step="0.01" min="0" value="0" placeholder="0.00" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="apptNote" class="block text-xs font-semibold text-gray-700 mb-1">Nota opcional</label>
+            <textarea id="apptNote" rows="2" placeholder="Ej. Trae diseño de referencia" class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition resize-none"></textarea>
+          </div>
+
+          <button id="submitApptBtn" type="submit" class="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-semibold text-sm shadow-sm transition-colors flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span id="submitApptBtnText">Guardar Cita</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Right Column: Agenda por Fecha -->
+      <section class="lg:col-span-7 space-y-4">
+        <div class="bg-white rounded-2xl border border-rose-100 shadow-sm p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-gray-900">Agenda por Fecha</h2>
+              <p id="agendaDaySubtitle" class="text-xs text-gray-500 mt-0.5"></p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="quickTodayBtn" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl border transition-colors">
+                Hoy
+              </button>
+              <button id="quickTomorrowBtn" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl border transition-colors">
+                Mañana
+              </button>
+              <input id="filterDateInput" type="date" class="px-3 py-1.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none" aria-label="Seleccionar fecha de agenda" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Appointments List -->
+        <div id="appointmentsList" class="space-y-3">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- VIEW 2: SERVICIOS Y PRECIOS -->
+    <div id="viewServices" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Add / Edit Service -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-rose-100 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="serviceFormTitle" class="text-lg font-bold text-gray-900">Agregar Servicio</h2>
+          <button id="cancelServiceEditBtn" type="button" class="hidden text-xs font-medium text-gray-500 hover:text-gray-800 px-2.5 py-1 rounded-lg bg-gray-100">
+            Cancelar
+          </button>
+        </div>
+        <form id="serviceForm" class="space-y-4">
+          <input type="hidden" id="editingServiceId" value="" />
+          <div>
+            <label for="serviceNameInput" class="block text-xs font-semibold text-gray-700 mb-1">Nombre del servicio *</label>
+            <input id="serviceNameInput" type="text" required placeholder="Ej. Manicura Semipermanente" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition" />
+          </div>
+          <div>
+            <label for="servicePriceInput" class="block text-xs font-semibold text-gray-700 mb-1">Precio base (USD) *</label>
+            <input id="servicePriceInput" type="number" step="0.01" min="0" required placeholder="15.00" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition" />
+          </div>
+          <button type="submit" class="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition-colors">
+            <span id="submitServiceBtnText">Guardar Servicio</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Services Catalog List -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-rose-100 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900">Catálogo de Servicios y Precios</h2>
+            <p class="text-xs text-gray-500 mt-0.5">Se autocompletan al agendar una nueva cita</p>
+          </div>
+          <span id="servicesCountBadge" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-rose-50 text-rose-700">0</span>
+        </div>
+        <div id="servicesList" class="divide-y divide-gray-100">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- Discreet Backup & Programmer Credit Footer -->
+  <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-6 pt-3 text-center space-y-2">
+    <div class="flex flex-wrap items-center justify-center gap-3 text-xs text-rose-900/60">
+      <button id="exportBackupBtn" type="button" class="hover:text-rose-700 underline underline-offset-2 transition-colors">
+        Exportar respaldo (.json)
+      </button>
+      <span aria-hidden="true">·</span>
+      <button id="importBackupBtn" type="button" class="hover:text-rose-700 underline underline-offset-2 transition-colors">
+        Restaurar respaldo
+      </button>
+      <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+    </div>
+    <p id="programmerCreditDisplay" class="text-[11px] text-rose-900/45 font-medium tracking-wide">Desarrollado por Tu Nombre</p>
+  </footer>
+
+  <!-- In-page Modal: Admin PIN Verification -->
+  <div id="adminAuthModal" class="hidden fixed inset-0 z-50 bg-gray-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl fade-in">
+      <h3 class="text-lg font-bold text-gray-900 mb-1">Acceso de Administrador</h3>
+      <p class="text-xs text-gray-500 mb-4">Ingresa tu clave maestra para editar la marca, logo y foto del negocio.</p>
+      <form id="adminAuthForm" class="space-y-4">
+        <input id="adminPinInput" type="password" required placeholder="Clave maestra" autocomplete="off" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none" />
+        <p id="adminPinError" class="hidden text-xs text-rose-600 font-medium">Clave incorrecta.</p>
+        <div class="flex justify-end gap-2">
+          <button id="closeAdminAuthBtn" type="button" class="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Desbloquear</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- In-page Modal: Edit Salon Profile (Name, Logo, Owner Photo) -->
+  <div id="salonModal" class="hidden fixed inset-0 z-50 bg-gray-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl fade-in">
+      <h3 class="text-lg font-bold text-gray-900 mb-1">Perfil del Salón / Negocio</h3>
+      <p class="text-xs text-gray-500 mb-4">Personaliza el nombre, el logo y la foto del dueño/a (se guardan offline).</p>
+      <form id="salonModalForm" class="space-y-4">
+        <div>
+          <label for="salonNameInput" class="block text-xs font-semibold text-gray-700 mb-1">Nombre del negocio</label>
+          <input id="salonNameInput" type="text" required maxlength="60" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none" />
+        </div>
+        <div>
+          <label for="programmerNameInput" class="block text-xs font-semibold text-gray-700 mb-1">Crédito de la programadora (pie de página)</label>
+          <input id="programmerNameInput" type="text" maxlength="60" placeholder="Ej. Desarrollado por María Pérez" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Logo Uploader -->
+          <div class="p-3 rounded-xl border border-rose-100 bg-rose-50/50 flex flex-col items-center text-center gap-2">
+            <div class="w-14 h-14 rounded-xl bg-white border border-rose-200 flex items-center justify-center overflow-hidden">
+              <img id="modalLogoPreview" src="" alt="Vista previa del logo" class="hidden w-full h-full object-cover" />
+              <span id="modalLogoPlaceholder" class="text-[11px] font-medium text-gray-400">Sin logo</span>
+            </div>
+            <label for="logoFileInput" class="cursor-pointer px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-white border border-rose-200 hover:bg-rose-100 rounded-lg transition-colors">
+              Subir Logo
+            </label>
+            <input id="logoFileInput" type="file" accept="image/*" class="hidden" />
+            <button id="removeLogoBtn" type="button" class="hidden text-[11px] text-gray-500 hover:text-rose-600">Quitar logo</button>
+          </div>
+
+          <!-- Owner Photo Uploader -->
+          <div class="p-3 rounded-xl border border-rose-100 bg-rose-50/50 flex flex-col items-center text-center gap-2">
+            <div class="w-14 h-14 rounded-full bg-white border border-rose-200 flex items-center justify-center overflow-hidden">
+              <img id="modalOwnerPreview" src="" alt="Vista previa del dueño" class="hidden w-full h-full object-cover" />
+              <span id="modalOwnerPlaceholder" class="text-[11px] font-medium text-gray-400">Sin foto</span>
+            </div>
+            <label for="ownerPhotoFileInput" class="cursor-pointer px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-white border border-rose-200 hover:bg-rose-100 rounded-lg transition-colors">
+              Foto Dueño/a
+            </label>
+            <input id="ownerPhotoFileInput" type="file" accept="image/*" class="hidden" />
+            <button id="removeOwnerPhotoBtn" type="button" class="hidden text-[11px] text-gray-500 hover:text-rose-600">Quitar foto</button>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="closeSalonModalBtn" type="button" class="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- In-page Modal: Confirmation Dialog (replaces confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-gray-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl fade-in">
+      <h3 id="confirmModalTitle" class="text-lg font-bold text-gray-900 mb-1">Confirmar acción</h3>
+      <p id="confirmModalMessage" class="text-sm text-gray-600 mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl">Cancelar</button>
+        <button id="confirmAcceptBtn" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-medium shadow-lg fade-in"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'salon_offline_app_clean_v1';
+      // Cambia esta clave maestra antes de entregar la app a tu cliente
+      const ADMIN_MASTER_CODE = 'ADMIN2026';
+
+      // Helper: Get local YYYY-MM-DD
+      function getLocalDateStr(offsetDays = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      // Clean initial data (sin ejemplos)
+      function createDefaultData() {
+        return {
+          salonName: 'Estudio Bella Vida',
+          programmerCredit: 'Desarrollado por Tu Nombre',
+          salonLogo: '',
+          ownerPhoto: '',
+          services: [],
+          appointments: []
+        };
+      }
+
+      // Safe localStorage wrapper
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const initial = createDefaultData();
+            saveState(initial);
+            return initial;
+          }
+          const parsed = JSON.parse(raw);
+          return {
+            salonName: typeof parsed.salonName === 'string' && parsed.salonName.trim() ? parsed.salonName : 'Estudio Bella Vida',
+            programmerCredit: typeof parsed.programmerCredit === 'string' && parsed.programmerCredit.trim() ? parsed.programmerCredit : 'Desarrollado por Tu Nombre',
+            salonLogo: typeof parsed.salonLogo === 'string' ? parsed.salonLogo : '',
+            ownerPhoto: typeof parsed.ownerPhoto === 'string' ? parsed.ownerPhoto : '',
+            services: Array.isArray(parsed.services) ? parsed.services : [],
+            appointments: Array.isArray(parsed.appointments) ? parsed.appointments : []
+          };
+        } catch (err) {
+          return createDefaultData();
+        }
+      }
+
+      function saveState(nextState) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        } catch (err) {
+          showToast('No se pudo guardar en almacenamiento local.');
+        }
+      }
+
+      // App State
+      let state = loadState();
+      let selectedDate = getLocalDateStr(0);
+      let activeTab = 'agenda';
+      let pendingConfirmCallback = null;
+      let toastTimer = null;
+
+      // DOM References
+      const salonNameDisplay = document.getElementById('salonNameDisplay');
+      const programmerCreditDisplay = document.getElementById('programmerCreditDisplay');
+      const exportBackupBtn = document.getElementById('exportBackupBtn');
+      const importBackupBtn = document.getElementById('importBackupBtn');
+      const importFileInput = document.getElementById('importFileInput');
+
+      const tabAgendaBtn = document.getElementById('tabAgendaBtn');
+      const tabServicesBtn = document.getElementById('tabServicesBtn');
+      const viewAgenda = document.getElementById('viewAgenda');
+      const viewServices = document.getElementById('viewServices');
+
+      const summaryDateLabel = document.getElementById('summaryDateLabel');
+      const statTotalCitas = document.getElementById('statTotalCitas');
+      const statCitasSub = document.getElementById('statCitasSub');
+      const statCobrado = document.getElementById('statCobrado');
+      const statPendiente = document.getElementById('statPendiente');
+
+      const appointmentForm = document.getElementById('appointmentForm');
+      const formTitle = document.getElementById('formTitle');
+      const cancelEditBtn = document.getElementById('cancelEditBtn');
+      const editingId = document.getElementById('editingId');
+      const clientName = document.getElementById('clientName');
+      const clientPhone = document.getElementById('clientPhone');
+      const serviceSelect = document.getElementById('serviceSelect');
+      const customServiceInput = document.getElementById('customServiceInput');
+      const apptDate = document.getElementById('apptDate');
+      const apptTime = document.getElementById('apptTime');
+      const apptPrice = document.getElementById('apptPrice');
+      const apptDeposit = document.getElementById('apptDeposit');
+      const apptNote = document.getElementById('apptNote');
+      const submitApptBtnText = document.getElementById('submitApptBtnText');
+
+      const conflictAlert = document.getElementById('conflictAlert');
+      const conflictMessage = document.getElementById('conflictMessage');
+      const allowOverlapCheck = document.getElementById('allowOverlapCheck');
+
+      const quickTodayBtn = document.getElementById('quickTodayBtn');
+      const quickTomorrowBtn = document.getElementById('quickTomorrowBtn');
+      const filterDateInput = document.getElementById('filterDateInput');
+      const agendaDaySubtitle = document.getElementById('agendaDaySubtitle');
+      const appointmentsList = document.getElementById('appointmentsList');
+
+      const serviceForm = document.getElementById('serviceForm');
+      const serviceFormTitle = document.getElementById('serviceFormTitle');
+      const cancelServiceEditBtn = document.getElementById('cancelServiceEditBtn');
+      const editingServiceId = document.getElementById('editingServiceId');
+      const serviceNameInput = document.getElementById('serviceNameInput');
+      const servicePriceInput = document.getElementById('servicePriceInput');
+      const submitServiceBtnText = document.getElementById('submitServiceBtnText');
+      const servicesList = document.getElementById('servicesList');
+      const servicesCountBadge = document.getElementById('servicesCountBadge');
+
+      const salonLogoImg = document.getElementById('salonLogoImg');
+      const salonLogoFallback = document.getElementById('salonLogoFallback');
+      const ownerPhotoImg = document.getElementById('ownerPhotoImg');
+      const ownerPhotoFallback = document.getElementById('ownerPhotoFallback');
+
+      const adminAuthModal = document.getElementById('adminAuthModal');
+      const adminAuthForm = document.getElementById('adminAuthForm');
+      const adminPinInput = document.getElementById('adminPinInput');
+      const adminPinError = document.getElementById('adminPinError');
+      const closeAdminAuthBtn = document.getElementById('closeAdminAuthBtn');
+
+      const salonModal = document.getElementById('salonModal');
+      const salonModalForm = document.getElementById('salonModalForm');
+      const salonNameInput = document.getElementById('salonNameInput');
+      const programmerNameInput = document.getElementById('programmerNameInput');
+      const closeSalonModalBtn = document.getElementById('closeSalonModalBtn');
+      const logoFileInput = document.getElementById('logoFileInput');
+      const modalLogoPreview = document.getElementById('modalLogoPreview');
+      const modalLogoPlaceholder = document.getElementById('modalLogoPlaceholder');
+      const removeLogoBtn = document.getElementById('removeLogoBtn');
+      const ownerPhotoFileInput = document.getElementById('ownerPhotoFileInput');
+      const modalOwnerPreview = document.getElementById('modalOwnerPreview');
+      const modalOwnerPlaceholder = document.getElementById('modalOwnerPlaceholder');
+      const removeOwnerPhotoBtn = document.getElementById('removeOwnerPhotoBtn');
+
+      let draftLogo = '';
+      let draftOwnerPhoto = '';
+
+      const confirmModal = document.getElementById('confirmModal');
+      const confirmModalTitle = document.getElementById('confirmModalTitle');
+      const confirmModalMessage = document.getElementById('confirmModalMessage');
+      const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+      const confirmAcceptBtn = document.getElementById('confirmAcceptBtn');
+
+      const toast = document.getElementById('toast');
+
+      // Formatting Helpers
+      function formatMoney(num) {
+        const val = Number(num) || 0;
+        return `$${val.toFixed(2)}`;
+      }
+
+      function formatTime12h(time24) {
+        if (!time24 || !time24.includes(':')) return time24 || '';
+        const [hStr, mStr] = time24.split(':');
+        let h = parseInt(hStr, 10);
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${mStr} ${ampm}`;
+      }
+
+      function formatDateHuman(dateStr) {
+        if (!dateStr) return '';
+        const today = getLocalDateStr(0);
+        const tomorrow = getLocalDateStr(1);
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dateObj = new Date(y, m - 1, d);
+        const formatted = dateObj.toLocaleDateString('es-ES', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long'
+        });
+        const cap = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        if (dateStr === today) return `Hoy · ${cap}`;
+        if (dateStr === tomorrow) return `Mañana · ${cap}`;
+        return cap;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 3000);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        confirmModalTitle.textContent = title;
+        confirmModalMessage.textContent = message;
+        pendingConfirmCallback = onConfirm;
+        confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        confirmModal.classList.add('hidden');
+        pendingConfirmCallback = null;
+      }
+
+      // Conflict Detection
+      function findScheduleConflict(date, time, excludeId = '') {
+        if (!date || !time) return null;
+        return state.appointments.find(
+          a => a.date === date && a.time === time && a.status !== 'Cancelada' && a.id !== excludeId
+        ) || null;
+      }
+
+      function updateConflictBanner() {
+        const conflict = findScheduleConflict(apptDate.value, apptTime.value, editingId.value);
+        if (conflict) {
+          conflictMessage.textContent = `Ya existe una cita activa (${conflict.status}) a las ${formatTime12h(conflict.time)} con ${conflict.clientName} (${conflict.serviceName}).`;
+          conflictAlert.classList.remove('hidden');
+        } else {
+          conflictAlert.classList.add('hidden');
+          allowOverlapCheck.checked = false;
+        }
+      }
+
+      // Render Summary Cards
+      function renderSummary() {
+        const dayAppts = state.appointments.filter(a => a.date === selectedDate);
+        const activeAppts = dayAppts.filter(a => a.status !== 'Cancelada');
+        const canceledCount = dayAppts.length - activeAppts.length;
+
+        let cobrado = 0;
+        let pendiente = 0;
+
+        activeAppts.forEach(a => {
+          const total = Math.max(0, Number(a.price) || 0);
+          const abono = Math.max(0, Number(a.deposit) || 0);
+          if (a.status === 'Atendida') {
+            cobrado += Math.max(total, abono);
+          } else {
+            const paid = Math.min(abono, total);
+            cobrado += paid;
+            pendiente += Math.max(0, total - paid);
+          }
+        });
+
+        summaryDateLabel.textContent = formatDateHuman(selectedDate);
+        statTotalCitas.textContent = activeAppts.length;
+        statCitasSub.textContent = canceledCount > 0
+          ? `${activeAppts.length} activas · ${canceledCount} cancelada${canceledCount > 1 ? 's' : ''}`
+          : `${activeAppts.length === 1 ? '1 cita activa' : `${activeAppts.length} citas activas`}`;
+        statCobrado.textContent = formatMoney(cobrado);
+        statPendiente.textContent = formatMoney(pendiente);
+      }
+
+      // Render Service Select Dropdown
+      function renderServiceDropdown() {
+        const currentVal = serviceSelect.value;
+        serviceSelect.innerHTML = '';
+
+        state.services.forEach(srv => {
+          const opt = document.createElement('option');
+          opt.value = srv.id;
+          opt.textContent = `${srv.name} — ${formatMoney(srv.price)}`;
+          serviceSelect.appendChild(opt);
+        });
+
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = 'Otro servicio (escribir manual)';
+        serviceSelect.appendChild(customOpt);
+
+        if (currentVal && currentVal !== '__custom__' && Array.from(serviceSelect.options).some(o => o.value === currentVal)) {
+          serviceSelect.value = currentVal;
+        } else if (state.services.length > 0 && !editingId.value) {
+          serviceSelect.value = state.services[0].id;
+          apptPrice.value = Number(state.services[0].price).toFixed(2);
+        } else {
+          serviceSelect.value = '__custom__';
+        }
+
+        if (serviceSelect.value === '__custom__') {
+          customServiceInput.classList.remove('hidden');
+          customServiceInput.required = true;
+        } else {
+          customServiceInput.classList.add('hidden');
+          customServiceInput.required = false;
+        }
+      }
+
+      // Status Styling
+      function getStatusBadgeClass(status) {
+        switch (status) {
+          case 'Confirmada':
+            return 'bg-sky-50 text-sky-700 border-sky-200';
+          case 'Atendida':
+            return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          case 'Cancelada':
+            return 'bg-gray-100 text-gray-500 border-gray-200 line-through';
+          default: // Pendiente
+            return 'bg-amber-50 text-amber-700 border-amber-200';
+        }
+      }
+
+      // Build WhatsApp Reminder URL
+      function buildWhatsAppUrl(appt) {
+        const cleanPhone = String(appt.phone || '').replace(/\D/g, '');
+        const total = Math.max(0, Number(appt.price) || 0);
+        const abono = Math.max(0, Number(appt.deposit) || 0);
+        const saldo = Math.max(0, total - abono);
+        const fechaTxt = formatDateHuman(appt.date);
+        const horaTxt = formatTime12h(appt.time);
+
+        let msg = `¡Hola ${appt.clientName}! Te recordamos tu cita en *${state.salonName}* ✨\n` +
+          `📅 *Fecha:* ${fechaTxt}\n` +
+          `⏰ *Hora:* ${horaTxt}\n` +
+          `💅 *Servicio:* ${appt.serviceName}`;
+
+        if (saldo > 0 && appt.status !== 'Atendida') {
+          msg += `\n💵 *Saldo restante:* ${formatMoney(saldo)}`;
+        }
+        msg += `\n\nPor favor confírmanos tu asistencia. ¡Te esperamos!`;
+        return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+      }
+
+      // Render Appointments List
+      function renderAppointments() {
+        filterDateInput.value = selectedDate;
+        agendaDaySubtitle.textContent = formatDateHuman(selectedDate);
+
+        const today = getLocalDateStr(0);
+        const tomorrow = getLocalDateStr(1);
+
+        quickTodayBtn.className = selectedDate === today
+          ? 'px-3 py-2 text-xs font-semibold rounded-xl border border-rose-600 bg-rose-600 text-white transition-colors'
+          : 'px-3 py-2 text-xs font-semibold rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-colors';
+
+        quickTomorrowBtn.className = selectedDate === tomorrow
+          ? 'px-3 py-2 text-xs font-semibold rounded-xl border border-rose-600 bg-rose-600 text-white transition-colors'
+          : 'px-3 py-2 text-xs font-semibold rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-colors';
+
+        const dayAppts = state.appointments
+          .filter(a => a.date === selectedDate)
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+        if (dayAppts.length === 0) {
+          appointmentsList.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-rose-200 p-8 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <p class="text-sm font-semibold text-gray-800">No hay citas para esta fecha</p>
+              <p class="text-xs text-gray-500 mt-1">Usa el formulario para agendar una nueva cita.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const statuses = ['Pendiente', 'Confirmada', 'Atendida', 'Cancelada'];
+
+        appointmentsList.innerHTML = dayAppts.map(appt => {
+          const total = Math.max(0, Number(appt.price) || 0);
+          const abono = Math.max(0, Number(appt.deposit) || 0);
+          const saldo = appt.status === 'Atendida' ? 0 : Math.max(0, total - abono);
+          const waUrl = buildWhatsAppUrl(appt);
+          const isCanceled = appt.status === 'Cancelada';
+
+          const statusButtonsHtml = statuses.map(st => {
+            const active = appt.status === st;
+            let btnStyle = 'bg-gray-50 text-gray-600 hover:bg-gray-100 border-gray-200';
+            if (active) {
+              if (st === 'Pendiente') btnStyle = 'bg-amber-500 text-white border-amber-500';
+              if (st === 'Confirmada') btnStyle = 'bg-sky-600 text-white border-sky-600';
+              if (st === 'Atendida') btnStyle = 'bg-emerald-600 text-white border-emerald-600';
+              if (st === 'Cancelada') btnStyle = 'bg-gray-600 text-white border-gray-600';
+            }
+            return `<button type="button" data-action="status" data-id="${escapeHtml(appt.id)}" data-status="${st}" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition-colors ${btnStyle}">${st}</button>`;
+          }).join('');
+
+          return `
+            <article class="bg-white rounded-2xl border ${isCanceled ? 'border-gray-200 opacity-75' : 'border-rose-100'} shadow-sm p-4 sm:p-5 fade-in">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 font-bold text-xs sm:text-sm shrink-0 text-center min-w-[78px]">
+                    ${escapeHtml(formatTime12h(appt.time))}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="text-base font-bold text-gray-900 truncate">${escapeHtml(appt.clientName)}</h3>
+                      <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${getStatusBadgeClass(appt.status)}">
+                        ${escapeHtml(appt.status)}
+                      </span>
+                    </div>
+                    <p class="text-sm font-medium text-rose-700 mt-0.5">${escapeHtml(appt.serviceName)}</p>
+                    ${appt.note ? `<p class="text-xs text-gray-500 mt-1 italic">“${escapeHtml(appt.note)}”</p>` : ''}
+                  </div>
+                </div>
+
+                <!-- Financial Summary -->
+                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 shrink-0 text-xs">
+                  <div class="flex items-center gap-3 sm:gap-1 sm:flex-col sm:items-end">
+                    <span class="text-gray-500">Total: <strong class="text-gray-900">${formatMoney(total)}</strong></span>
+                    <span class="text-gray-500">Abono: <strong class="text-emerald-700">${formatMoney(abono)}</strong></span>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg font-semibold ${saldo > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">
+                    ${saldo > 0 ? `Resta: ${formatMoney(saldo)}` : 'Pagado'}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Quick Status + Action Row -->
+              <div class="mt-4 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cambiar estado">
+                  ${statusButtonsHtml}
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors" title="Enviar recordatorio por WhatsApp">
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969s-4.453-10-9.969-10zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.313-5-4.375-5.156-4.578-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.531c.281-.313.609-.391.813-.391s.406 0 .578.016c.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.156.328-.297.5-.156.172-.313.391-.453.516-.156.156-.313.328-.141.641.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.344 2.438 1.5.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.422-.266.703-.156.281.109 1.797.844 2.109 1 .313.156.516.234.594.359.078.125.078.734-.172 1.438z"/>
+                    </svg>
+                    <span>WhatsApp</span>
+                  </a>
+                  <button type="button" data-action="edit" data-id="${escapeHtml(appt.id)}" class="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">
+                    Editar
+                  </button>
+                  <button type="button" data-action="delete" data-id="${escapeHtml(appt.id)}" class="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // Render Services Catalog
+      function renderServicesCatalog() {
+        servicesCountBadge.textContent = `${state.services.length} ${state.services.length === 1 ? 'servicio' : 'servicios'}`;
+
+        if (state.services.length === 0) {
+          servicesList.innerHTML = `
+            <div class="py-8 text-center text-sm text-gray-500">
+              No hay servicios guardados. Agrega uno desde el formulario.
+            </div>
+          `;
+          return;
+        }
+
+        servicesList.innerHTML = state.services.map(srv => `
+          <div class="py-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-gray-900 truncate">${escapeHtml(srv.name)}</p>
+              <p class="text-xs font-medium text-rose-600 mt-0.5">${formatMoney(srv.price)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-srv-action="edit" data-id="${escapeHtml(srv.id)}" class="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">
+                Editar
+              </button>
+              <button type="button" data-srv-action="delete" data-id="${escapeHtml(srv.id)}" class="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">
+                Eliminar
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderBrandImages() {
+        if (state.salonLogo) {
+          salonLogoImg.src = state.salonLogo;
+          salonLogoImg.classList.remove('hidden');
+          salonLogoFallback.classList.add('hidden');
+        } else {
+          salonLogoImg.src = '';
+          salonLogoImg.classList.add('hidden');
+          salonLogoFallback.classList.remove('hidden');
+        }
+        if (state.ownerPhoto) {
+          ownerPhotoImg.src = state.ownerPhoto;
+          ownerPhotoImg.classList.remove('hidden');
+          ownerPhotoFallback.classList.add('hidden');
+        } else {
+          ownerPhotoImg.src = '';
+          ownerPhotoImg.classList.add('hidden');
+          ownerPhotoFallback.classList.remove('hidden');
+        }
+      }
+
+      // Master Render
+      function renderAll() {
+        salonNameDisplay.textContent = state.salonName;
+        programmerCreditDisplay.textContent = state.programmerCredit || 'Desarrollado por Tu Nombre';
+        renderBrandImages();
+        renderSummary();
+        renderServiceDropdown();
+        renderAppointments();
+        renderServicesCatalog();
+      }
+
+      // Reset Appointment Form
+      function resetAppointmentForm() {
+        appointmentForm.reset();
+        editingId.value = '';
+        formTitle.textContent = 'Agendar Nueva Cita';
+        submitApptBtnText.textContent = 'Guardar Cita';
+        cancelEditBtn.classList.add('hidden');
+        apptDate.value = selectedDate;
+        apptTime.value = '10:00';
+        apptDeposit.value = '0';
+        customServiceInput.classList.add('hidden');
+        customServiceInput.required = false;
+        renderServiceDropdown();
+        updateConflictBanner();
+      }
+
+      // Reset Service Form
+      function resetServiceForm() {
+        serviceForm.reset();
+        editingServiceId.value = '';
+        serviceFormTitle.textContent = 'Agregar Servicio';
+        submitServiceBtnText.textContent = 'Guardar Servicio';
+        cancelServiceEditBtn.classList.add('hidden');
+      }
+
+      // Tab Switching
+      function switchTab(tab) {
+        activeTab = tab;
+        if (tab === 'agenda') {
+          viewAgenda.classList.remove('hidden');
+          viewServices.classList.add('hidden');
+          tabAgendaBtn.className = 'flex-1 sm:flex-none px-4 py-2 text-sm font-semibold rounded-xl transition-all bg-rose-600 text-white shadow-sm';
+          tabServicesBtn.className = 'flex-1 sm:flex-none px-4 py-2 text-sm font-semibold rounded-xl transition-all text-gray-600 hover:bg-gray-100';
+        } else {
+          viewAgenda.classList.add('hidden');
+          viewServices.classList.remove('hidden');
+          tabServicesBtn.className = 'flex-1 sm:flex-none px-4 py-2 text-sm font-semibold rounded-xl transition-all bg-rose-600 text-white shadow-sm';
+          tabAgendaBtn.className = 'flex-1 sm:flex-none px-4 py-2 text-sm font-semibold rounded-xl transition-all text-gray-600 hover:bg-gray-100';
+        }
+      }
+
+      tabAgendaBtn.addEventListener('click', () => switchTab('agenda'));
+      tabServicesBtn.addEventListener('click', () => switchTab('services'));
+
+      // Date Navigation Events
+      quickTodayBtn.addEventListener('click', () => {
+        selectedDate = getLocalDateStr(0);
+        if (!editingId.value) apptDate.value = selectedDate;
+        renderAll();
+        updateConflictBanner();
+      });
+
+      quickTomorrowBtn.addEventListener('click', () => {
+        selectedDate = getLocalDateStr(1);
+        if (!editingId.value) apptDate.value = selectedDate;
+        renderAll();
+        updateConflictBanner();
+      });
+
+      filterDateInput.addEventListener('change', (e) => {
+        if (e.target.value) {
+          selectedDate = e.target.value;
+          if (!editingId.value) apptDate.value = selectedDate;
+          renderAll();
+          updateConflictBanner();
+        }
+      });
+
+      // Service Dropdown Change
+      serviceSelect.addEventListener('change', () => {
+        if (serviceSelect.value === '__custom__') {
+          customServiceInput.classList.remove('hidden');
+          customServiceInput.required = true;
+          customServiceInput.focus();
+        } else {
+          customServiceInput.classList.add('hidden');
+          customServiceInput.required = false;
+          const found = state.services.find(s => s.id === serviceSelect.value);
+          if (found) {
+            apptPrice.value = Number(found.price).toFixed(2);
+          }
+        }
+      });
+
+      // Real-time Conflict Detection
+      apptDate.addEventListener('change', updateConflictBanner);
+      apptTime.addEventListener('input', updateConflictBanner);
+      apptTime.addEventListener('change', updateConflictBanner);
+
+      // Submit Appointment Form
+      appointmentForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const name = clientName.value.trim();
+        const phone = clientPhone.value.trim();
+        const date = apptDate.value;
+        const time = apptTime.value;
+        const price = Math.max(0, parseFloat(apptPrice.value) || 0);
+        const deposit = Math.max(0, parseFloat(apptDeposit.value) || 0);
+        const note = apptNote.value.trim();
+
+        let serviceName = '';
+        if (serviceSelect.value === '__custom__') {
+          serviceName = customServiceInput.value.trim();
+        } else {
+          const srv = state.services.find(s => s.id === serviceSelect.value);
+          serviceName = srv ? srv.name : '';
+        }
+
+        if (!name || !phone || !serviceName || !date || !time) {
+          showToast('Completa todos los campos obligatorios.');
+          return;
+        }
+
+        const conflict = findScheduleConflict(date, time, editingId.value);
+        if (conflict && !allowOverlapCheck.checked) {
+          updateConflictBanner();
+          conflictAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast('Hay un choque de horario. Cambia la hora o marca permitir.');
+          return;
+        }
+
+        if (editingId.value) {
+          const idx = state.appointments.findIndex(a => a.id === editingId.value);
+          if (idx !== -1) {
+            state.appointments[idx] = {
+              ...state.appointments[idx],
+              clientName: name,
+              phone,
+              serviceName,
+              date,
+              time,
+              price,
+              deposit,
+              note
+            };
+          }
+          showToast('Cita actualizada correctamente');
+        } else {
+          state.appointments.push({
+            id: 'appt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            clientName: name,
+            phone,
+            serviceName,
+            date,
+            time,
+            price,
+            deposit,
+            note,
+            status: 'Pendiente'
+          });
+          showToast('Cita agendada con éxito');
+        }
+
+        selectedDate = date;
+        saveState(state);
+        resetAppointmentForm();
+        renderAll();
+      });
+
+      cancelEditBtn.addEventListener('click', resetAppointmentForm);
+
+      // Appointment Card Actions (Delegated)
+      appointmentsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const appt = state.appointments.find(a => a.id === id);
+        if (!appt) return;
+
+        if (action === 'status') {
+          appt.status = btn.dataset.status;
+          saveState(state);
+          renderAll();
+          showToast(`Estado actualizado a ${appt.status}`);
+        } else if (action === 'edit') {
+          editingId.value = appt.id;
+          formTitle.textContent = 'Editar Cita';
+          submitApptBtnText.textContent = 'Actualizar Cita';
+          cancelEditBtn.classList.remove('hidden');
+
+          clientName.value = appt.clientName;
+          clientPhone.value = appt.phone;
+          apptDate.value = appt.date;
+          apptTime.value = appt.time;
+          apptPrice.value = Number(appt.price).toFixed(2);
+          apptDeposit.value = Number(appt.deposit).toFixed(2);
+          apptNote.value = appt.note || '';
+
+          const matchedSrv = state.services.find(s => s.name.toLowerCase() === appt.serviceName.toLowerCase());
+          if (matchedSrv) {
+            serviceSelect.value = matchedSrv.id;
+            customServiceInput.classList.add('hidden');
+            customServiceInput.required = false;
+          } else {
+            serviceSelect.value = '__custom__';
+            customServiceInput.classList.remove('hidden');
+            customServiceInput.required = true;
+            customServiceInput.value = appt.serviceName;
+          }
+
+          updateConflictBanner();
+          appointmentForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (action === 'delete') {
+          openConfirm(
+            'Eliminar cita',
+            `¿Seguro que deseas eliminar la cita de ${appt.clientName} (${formatTime12h(appt.time)})?`,
+            () => {
+              state.appointments = state.appointments.filter(a => a.id !== id);
+              if (editingId.value === id) resetAppointmentForm();
+              saveState(state);
+              renderAll();
+              showToast('Cita eliminada');
+            }
+          );
+        }
+      });
+
+      // Service Form Submit
+      serviceForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = serviceNameInput.value.trim();
+        const price = Math.max(0, parseFloat(servicePriceInput.value) || 0);
+        if (!name) return;
+
+        if (editingServiceId.value) {
+          const idx = state.services.findIndex(s => s.id === editingServiceId.value);
+          if (idx !== -1) {
+            state.services[idx] = { ...state.services[idx], name, price };
+          }
+          showToast('Servicio actualizado');
+        } else {
+          state.services.push({
+            id: 'srv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            name,
+            price
+          });
+          showToast('Servicio agregado');
+        }
+
+        saveState(state);
+        resetServiceForm();
+        renderAll();
+      });
+
+      cancelServiceEditBtn.addEventListener('click', resetServiceForm);
+
+      // Services Catalog Actions
+      servicesList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-srv-action]');
+        if (!btn) return;
+        const action = btn.dataset.srvAction;
+        const id = btn.dataset.id;
+        const srv = state.services.find(s => s.id === id);
+        if (!srv) return;
+
+        if (action === 'edit') {
+          editingServiceId.value = srv.id;
+          serviceFormTitle.textContent = 'Editar Servicio';
+          submitServiceBtnText.textContent = 'Actualizar Servicio';
+          cancelServiceEditBtn.classList.remove('hidden');
+          serviceNameInput.value = srv.name;
+          servicePriceInput.value = Number(srv.price).toFixed(2);
+          serviceNameInput.focus();
+        } else if (action === 'delete') {
+          openConfirm(
+            'Eliminar servicio',
+            `¿Deseas eliminar "${srv.name}" de tu catálogo de servicios?`,
+            () => {
+              state.services = state.services.filter(s => s.id !== id);
+              if (editingServiceId.value === id) resetServiceForm();
+              saveState(state);
+              renderAll();
+              showToast('Servicio eliminado');
+            }
+          );
+        }
+      });
+
+      function compressImageFile(file, maxSize, callback) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > h && w > maxSize) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else if (h >= w && h > maxSize) {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            callback(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function updateModalImagePreviews() {
+        if (draftLogo) {
+          modalLogoPreview.src = draftLogo;
+          modalLogoPreview.classList.remove('hidden');
+          modalLogoPlaceholder.classList.add('hidden');
+          removeLogoBtn.classList.remove('hidden');
+        } else {
+          modalLogoPreview.src = '';
+          modalLogoPreview.classList.add('hidden');
+          modalLogoPlaceholder.classList.remove('hidden');
+          removeLogoBtn.classList.add('hidden');
+        }
+        if (draftOwnerPhoto) {
+          modalOwnerPreview.src = draftOwnerPhoto;
+          modalOwnerPreview.classList.remove('hidden');
+          modalOwnerPlaceholder.classList.add('hidden');
+          removeOwnerPhotoBtn.classList.remove('hidden');
+        } else {
+          modalOwnerPreview.src = '';
+          modalOwnerPreview.classList.add('hidden');
+          modalOwnerPlaceholder.classList.remove('hidden');
+          removeOwnerPhotoBtn.classList.add('hidden');
+        }
+      }
+
+      function openSalonModal() {
+        salonNameInput.value = state.salonName;
+        programmerNameInput.value = state.programmerCredit || 'Desarrollado por Tu Nombre';
+        draftLogo = state.salonLogo || '';
+        draftOwnerPhoto = state.ownerPhoto || '';
+        updateModalImagePreviews();
+        salonModal.classList.remove('hidden');
+        salonNameInput.focus();
+      }
+
+      function openAdminAuthModal() {
+        adminPinInput.value = '';
+        adminPinError.classList.add('hidden');
+        adminAuthModal.classList.remove('hidden');
+        adminPinInput.focus();
+      }
+
+      let statusTapCount = 0;
+      let statusTapTimer = null;
+      salonNameDisplay.addEventListener('click', () => {
+        statusTapCount += 1;
+        clearTimeout(statusTapTimer);
+        statusTapTimer = setTimeout(() => { statusTapCount = 0; }, 1500);
+        if (statusTapCount >= 5) {
+          statusTapCount = 0;
+          openAdminAuthModal();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'e') {
+          e.preventDefault();
+          openAdminAuthModal();
+        }
+      });
+
+      closeAdminAuthBtn.addEventListener('click', () => {
+        adminAuthModal.classList.add('hidden');
+      });
+
+      adminAuthForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (adminPinInput.value === ADMIN_MASTER_CODE) {
+          adminAuthModal.classList.add('hidden');
+          openSalonModal();
+        } else {
+          adminPinError.classList.remove('hidden');
+          adminPinInput.select();
+        }
+      });
+
+      logoFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 256, (dataUrl) => {
+          draftLogo = dataUrl;
+          updateModalImagePreviews();
+        });
+      });
+
+      removeLogoBtn.addEventListener('click', () => {
+        draftLogo = '';
+        logoFileInput.value = '';
+        updateModalImagePreviews();
+      });
+
+      ownerPhotoFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 256, (dataUrl) => {
+          draftOwnerPhoto = dataUrl;
+          updateModalImagePreviews();
+        });
+      });
+
+      removeOwnerPhotoBtn.addEventListener('click', () => {
+        draftOwnerPhoto = '';
+        ownerPhotoFileInput.value = '';
+        updateModalImagePreviews();
+      });
+
+      closeSalonModalBtn.addEventListener('click', () => {
+        salonModal.classList.add('hidden');
+      });
+
+      salonModalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newName = salonNameInput.value.trim();
+        if (!newName) return;
+        state.salonName = newName;
+        state.programmerCredit = programmerNameInput.value.trim() || 'Desarrollado por Tu Nombre';
+        state.salonLogo = draftLogo;
+        state.ownerPhoto = draftOwnerPhoto;
+        saveState(state);
+        renderAll();
+        salonModal.classList.add('hidden');
+        showToast('Perfil del negocio actualizado');
+      });
+
+      // Confirm Modal Events
+      confirmCancelBtn.addEventListener('click', closeConfirm);
+      confirmAcceptBtn.addEventListener('click', () => {
+        if (typeof pendingConfirmCallback === 'function') {
+          pendingConfirmCallback();
+        }
+        closeConfirm();
+      });
+
+      // Backup Export (.json)
+      exportBackupBtn.addEventListener('click', () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          salonName: state.salonName,
+          salonLogo: state.salonLogo || '',
+          ownerPhoto: state.ownerPhoto || '',
+          services: state.services,
+          appointments: state.appointments
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `respaldo-citas-${getLocalDateStr(0)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Respaldo descargado (.json)');
+      });
+
+      // Backup Restore (.json)
+      importBackupBtn.addEventListener('click', () => {
+        importFileInput.value = '';
+        importFileInput.click();
+      });
+
+      importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.appointments) || !Array.isArray(parsed.services)) {
+              showToast('El archivo no tiene el formato de respaldo válido.');
+              return;
+            }
+            openConfirm(
+              'Restaurar respaldo',
+              `Se cargarán ${parsed.appointments.length} citas y ${parsed.services.length} servicios. Esto reemplazará los datos actuales.`,
+              () => {
+                state = {
+                  salonName: state.salonName,
+                  programmerCredit: state.programmerCredit,
+                  salonLogo: state.salonLogo,
+                  ownerPhoto: state.ownerPhoto,
+                  services: parsed.services,
+                  appointments: parsed.appointments
+                };
+                saveState(state);
+                resetAppointmentForm();
+                renderAll();
+                showToast('Respaldo restaurado con éxito');
+              }
+            );
+          } catch (err) {
+            showToast('Error al leer el archivo JSON.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+
+
+      // Initialize App
+      apptDate.value = selectedDate;
+      apptTime.value = '10:00';
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
