@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agenda & Control de Citas — Estudio de Belleza</title>
+  <meta name="theme-color" content="#e11d48" />
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Agenda%20de%20Citas&quot;,&quot;short_name&quot;:&quot;Agenda&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%23fff0f5&quot;,&quot;theme_color&quot;:&quot;%23e11d48&quot;}" />
   <style>
     *, *::before, *::after { box-sizing: border-box; border: 0 solid #e5e7eb; }
     html { line-height: 1.5; -webkit-text-size-adjust: 100%; }
@@ -1833,6 +1835,13 @@
       apptDate.value = selectedDate;
       apptTime.value = '10:00';
       renderAll();
+
+      // Register Service Worker for offline GitHub Pages support
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
     })();
   </script>
 </body>
